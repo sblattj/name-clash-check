@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { usptoSearchBody, usptoAnyClassBody, classifyMarks } from "../src/sources/uspto.ts";
-import { parsePlayApps } from "../src/sources/play.ts";
+import { parsePlayApps, checkPlay, playNoResults } from "../src/sources/play.ts";
+import { CachedFetcher } from "../src/http.ts";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { decide } from "../src/verdict.ts";
 import type { SourceResult } from "../src/types.ts";
 
@@ -58,6 +62,35 @@ describe("parsePlayApps", () => {
   });
   test("a page with no embedded data yields no apps (caller reports unknown)", () => {
     expect(parsePlayApps("<html>captcha</html>")).toEqual([]);
+  });  test("Play's own 'No results for' page is recognized; a block page is not", () => {
+    const html = gunzipSync(readFileSync(new URL("./fixtures/play-search-noresults.html.gz", import.meta.url))).toString("utf8");
+    expect(parsePlayApps(html)).toEqual([]);
+    expect(playNoResults(html)).toBe(true);
+    expect(playNoResults("<html>captcha</html>")).toBe(false);
+    const withApps = gunzipSync(readFileSync(new URL("./fixtures/play-search-mindbody.html.gz", import.meta.url))).toString("utf8");
+    expect(playNoResults(withApps)).toBe(false);
+  });
+});
+
+describe("checkPlay", () => {
+  const page = (f: string) => gunzipSync(readFileSync(new URL(`./fixtures/${f}`, import.meta.url))).toString("utf8");
+  const run = async (html: string) => {
+    const dir = mkdtempSync(join(tmpdir(), "ncc-play-"));
+    const live = new CachedFetcher({ cacheDir: dir, mode: "live", rawFetch: async () => ({ status: 200, text: html }) });
+    const first = await checkPlay("Zqxvbloomtrak", live);
+    const replay = await checkPlay("Zqxvbloomtrak", new CachedFetcher({ cacheDir: dir, mode: "offline" }));
+    return { first, replay };
+  };
+  test("a search Play answers with 'No results' is clear, also when replayed from the cache", async () => {
+    const { first, replay } = await run(page("play-search-noresults.html.gz"));
+    expect(first.status).toBe("clear");
+    expect(first.summary).toContain("no apps");
+    expect(replay.status).toBe("clear");
+  });
+  test("a page with neither results nor Play's no-results text stays unknown", async () => {
+    const { first, replay } = await run("<html>captcha</html>");
+    expect(first.status).toBe("unknown");
+    expect(replay.status).toBe("unknown");
   });
 });
 

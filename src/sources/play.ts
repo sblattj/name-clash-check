@@ -41,16 +41,35 @@ export function parsePlayApps(html: string): StoreApp[] {
   return [...out.values()];
 }
 
+/**
+ * Play's own empty-search page ("No results for <b>name</b>", asked for with hl=en). It is
+ * the one case where an empty parse means "no apps" rather than "could not read the page".
+ */
+export function playNoResults(html: string): boolean {
+  return /No results for (<b>|\\u003cb\\u003e)/.test(html);
+}
+
+/**
+ * The cached form: the parsed apps as an array, or {"noResults":true} for Play's empty-search
+ * page. Pages that parse to an array were stored the same way before, so the cache id stays.
+ */
+function toCached(html: string): string {
+  const apps = parsePlayApps(html);
+  return JSON.stringify(!apps.length && playNoResults(html) ? { noResults: true } : apps);
+}
+
 export async function checkPlay(name: string, fetcher: Fetcher): Promise<SourceResult> {
   const url = `https://play.google.com/store/search?q=${encodeURIComponent(name)}&c=apps&hl=en&gl=US`;
   try {
     const res = await fetcher.request(
       { method: "GET", url, headers: { "User-Agent": BROWSER_UA, "Accept-Language": "en-US" } },
       // Cache only the parsed apps, not the 1+ MB page.
-      { transform: (html) => JSON.stringify(parsePlayApps(html)), transformId: "play-apps-v1" },
+      { transform: toCached, transformId: "play-apps-v1" },
     );
     if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
-    const apps = JSON.parse(res.text) as StoreApp[];
+    const cached = JSON.parse(res.text) as StoreApp[] | { noResults: true };
+    if (!Array.isArray(cached)) return { source: "play", status: "clear", hits: [], url, summary: "Play search found no apps for this name" };
+    const apps = cached;
     if (!apps.length) return { source: "play", status: "unknown", hits: [], url, summary: "Play page held no parsable results (layout change or a block page); check by hand" };
     return classifyApps("play", name, apps, url);
   } catch (err) {
