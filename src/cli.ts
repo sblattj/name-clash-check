@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CachedFetcher, type CacheMode } from "./http.ts";
+import { CachedFetcher, VERSION, type CacheMode } from "./http.ts";
 import { cachedDomainChecker } from "./sources/domains.ts";
 import { checkName, DEFAULT_TLDS, FITNESS_CLASSES } from "./check.ts";
 import { renderHtml, renderText } from "./render.ts";
@@ -23,6 +23,7 @@ Usage: name-clash-check [options] <name> [<name> ...]
   --cache <dir>          response cache (default: ~/.cache/name-clash-check)
   --offline              answer only from the cache; an unrecorded request is an error
   --refresh              ignore cached answers and fetch again
+  -v, --version
   -h, --help
 
 Verdicts: blocked = identical live US mark in those classes; caution = similar mark, identical
@@ -43,8 +44,14 @@ const { values, positionals } = parseArgs({
     offline: { type: "boolean" },
     refresh: { type: "boolean" },
     help: { type: "boolean", short: "h" },
+    version: { type: "boolean", short: "v" },
   },
 });
+
+if (values.version) {
+  console.log(VERSION);
+  process.exit(0);
+}
 
 const names = [...positionals];
 if (values.file) {

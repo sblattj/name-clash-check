@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Fetcher, HttpRequest, HttpResponse } from "./types.ts";
+import pkg from "../package.json" with { type: "json" };
 
 export type CacheMode =
   /** Use a fresh cache entry if there is one, else hit the network and store the answer. */
@@ -14,7 +15,8 @@ export type CacheMode =
 /** Thrown in offline mode for an unrecorded request. Sources rethrow it so a test fails loudly. */
 export class OfflineCacheMiss extends Error {}
 
-export const USER_AGENT = "name-clash-check/0.1 (local name screening CLI)";
+export const VERSION: string = pkg.version;
+export const USER_AGENT = `name-clash-check/${VERSION} (local name screening CLI)`;
 
 /** Default spacing between two requests to the same host, in ms. */
 export const DEFAULT_MIN_INTERVAL_MS: Record<string, number> = {

@@ -29,16 +29,22 @@ attorney before you file or launch.
 ## Use
 
 ```bash
+npx name-clash-check "Rocket Ledger" Mindbodi Nike          # or: bunx name-clash-check ...
+npx name-clash-check --file names.txt --html report.html --json report.json
+npx name-clash-check --classes 9,42 --tlds com,io,dev MyName
+```
+
+Needs Node 20+ or Bun. From a clone instead:
+
+```bash
 git clone https://github.com/sblattj/name-clash-check && cd name-clash-check
 bun install
-bun src/cli.ts "Rocket Ledger" Mindbodi Nike
-bun src/cli.ts --file names.txt --html report.html --json report.json
-bun src/cli.ts --classes 9,42 --tlds com,io,dev MyName
+bun src/cli.ts "Rocket Ledger"
 ```
 
 Options: `--classes`, `--tlds`, `--file`, `--json <path|->`, `--html <path>`, `--title`,
 `--skip uspto,appstore,play,handles,domains,github,npm,pypi,bluesky`, `--cache <dir>`,
-`--offline`, `--refresh`. Run `bun src/cli.ts --help` for details.
+`--offline`, `--refresh`, `--version`. Run `name-clash-check --help` for details.
 
 Responses are cached in `~/.cache/name-clash-check` (7 days for HTTP, 1 day for domains), so a
 second run is instant and light on the services. Set `GITHUB_TOKEN` to lift GitHub's 60
