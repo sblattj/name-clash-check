@@ -1,16 +1,20 @@
 import { doubleMetaphone } from "double-metaphone";
 
+const PLAIN: Record<string, string> = { ß: "ss", æ: "ae", œ: "oe", ø: "o", ł: "l", đ: "d", ð: "d", þ: "th", ı: "i" };
+
+/** Lower case without accents: "Café" reads as "cafe", "Müller" as "muller". */
+export function fold(s: string): string {
+  return s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[ßæœøłđðþı]/g, (c) => PLAIN[c]!);
+}
+
 /** Lowercase letters and digits only. "&" reads as "and", the way trademark examiners read it. */
 export function compact(s: string): string {
-  return s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+  return fold(s).replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
 }
 
 /** Split a name into lowercase words: on spaces, punctuation and camelCase boundaries. */
 export function words(s: string): string[] {
-  return s
-    .replace(/&/g, " and ")
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .toLowerCase()
+  return fold(s.replace(/&/g, " and ").replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, "$1 $2"))
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 }

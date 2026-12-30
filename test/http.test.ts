@@ -55,3 +55,14 @@ describe("CachedFetcher", () => {
     expect(stamps[2]! - stamps[1]!).toBeGreaterThanOrEqual(110);
   });
 });
+
+test("a path with its own interval is paced apart from the rest of its host", async () => {
+  const at: Record<string, number> = {};
+  const f = new CachedFetcher({
+    cacheDir: tmp(), mode: "refresh", minIntervalMs: { "slow.test": 0, "slow.test/search": 150 },
+    rawFetch: async (r) => { at[r.url.slice(17)] = Date.now(); return { status: 200, text: "" }; },
+  });
+  await Promise.all(["/search?q=1", "/search?q=2", "/users/a"].map((p) => f.request({ method: "GET", url: `https://slow.test${p}` })));
+  expect(at["/search?q=2"]! - at["/search?q=1"]!).toBeGreaterThanOrEqual(140);
+  expect(at["/users/a"]! - at["/search?q=1"]!).toBeLessThan(100);
+});

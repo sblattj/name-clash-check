@@ -1,10 +1,11 @@
 /** Per-source outcome. "unknown" = the source could not answer (error, rate limit, parse failure). */
 export type SourceStatus = "clear" | "caution" | "blocked" | "unknown" | "manual";
 
-/** Final call per name. Only three values: an unanswered trademark check can never be "clear". */
+/** Final call per name. Only three values: a check that did not answer can never be "clear". */
 export type Verdict = "clear" | "caution" | "blocked";
 
-export type HitKind = "exact" | "near" | "other-class";
+/** "unanswered" and "other-site" are addresses looked at that are not a clash (yet). */
+export type HitKind = "exact" | "near" | "other-class" | "unanswered" | "other-site";
 
 export interface Hit {
   kind: HitKind;
@@ -78,6 +79,31 @@ export interface DomainChecker {
   check(domain: string): Promise<{ status: Availability; detail: string }>;
 }
 
+/** What one web address showed. */
+export type SiteLook =
+  | { state: "none"; detail: string }
+  | { state: "unanswered"; detail: string }
+  | {
+      state: "page";
+      /** Where the redirects ended. */
+      finalUrl: string;
+      title: string;
+      siteName: string;
+      h1: string;
+      description: string;
+      /** The name as the body text writes it, "" if it does not. */
+      inBody: string;
+      /** For sale, parked, or a server's default page. */
+      parked: boolean;
+      /** Nice classes the page's words point at. A hint, not a finding. */
+      classes: number[];
+      detail: string;
+    };
+
+export interface SiteLooker {
+  look(domain: string, name: string): Promise<SiteLook>;
+}
+
 export interface CheckOptions {
   /** Nice classes as numbers, e.g. [9, 41, 42, 44]. */
   classes: number[];
@@ -85,7 +111,8 @@ export interface CheckOptions {
   tlds: string[];
   fetcher: Fetcher;
   domains: DomainChecker;
-  /** Skip a source by id (uspto, appstore, play, github, npm, pypi, bluesky, domains). */
+  sites: SiteLooker;
+  /** Skip a source by id (uspto, appstore, play, github, npm, pypi, bluesky, domains, sites). */
   skip?: string[];
   now?: () => Date;
 }

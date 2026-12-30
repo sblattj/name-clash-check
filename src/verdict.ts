@@ -1,16 +1,17 @@
-import type { SourceResult, Verdict } from "./types.ts";
+import type { DomainRow, HandleRow, SourceResult, Verdict } from "./types.ts";
 
-const LABEL: Record<string, string> = { uspto: "USPTO", appstore: "App Store", play: "Google Play" };
+const LABEL: Record<string, string> = { uspto: "USPTO", appstore: "App Store", play: "Google Play", sites: "Live sites", projects: "GitHub projects" };
+const HANDLE: Record<string, string> = { github: "GitHub user name", npm: "npm", pypi: "PyPI", bluesky: "Bluesky" };
 
 /**
  * Combine per-source results into one call.
  * blocked: an identical live US mark in the chosen classes.
  * caution: a similar mark, an identical mark in other classes, an app already using the name
- *          or something close, or the trademark check did not answer.
- * clear:   the trademark check answered with nothing close and no store clash.
- * Store sources that could not answer are listed but do not stop a clear.
+ *          or something close, a live site or a public GitHub project using it, or a check that did not answer.
+ * clear:   every check answered, with nothing close. A taken domain or handle is reported, not a
+ *          clash; one that did not answer still means not every check answered.
  */
-export function decide(sources: SourceResult[]): { verdict: Verdict; reasons: string[] } {
+export function decide(sources: SourceResult[], handles: HandleRow[] = [], domains: DomainRow[] = []): { verdict: Verdict; reasons: string[] } {
   const reasons: string[] = [];
   const tm = sources.find((s) => s.source === "uspto");
   let verdict: Verdict = "clear";
@@ -20,7 +21,7 @@ export function decide(sources: SourceResult[]): { verdict: Verdict; reasons: st
   };
   if (!tm || tm.status === "unknown") {
     bump("caution");
-    reasons.push(`trademark check did not answer${tm ? `: ${tm.summary}` : ""}`);
+    reasons.push(`not checked: USPTO trademarks, ${tm?.summary ?? "skipped"}`);
   } else if (tm.status === "blocked") {
     bump("blocked");
     reasons.push(`USPTO: ${tm.summary}`);
@@ -35,9 +36,19 @@ export function decide(sources: SourceResult[]): { verdict: Verdict; reasons: st
       bump("caution");
       reasons.push(`${label}: ${s.summary}`);
     } else if (s.status === "unknown") {
-      reasons.push(`${label} not checked: ${s.summary}`);
+      bump("caution");
+      reasons.push(`${s.source === "sites" ? "not fully checked" : "not checked"}: ${label}, ${s.summary}`);
     }
   }
-  if (verdict === "clear" && !reasons.length) reasons.push("no identical or similar live US marks in the chosen classes, and no store app with this name");
+  for (const r of [...handles.map((h) => ({ what: HANDLE[h.platform] ?? h.platform, ...h })), ...domains.map((d) => ({ what: d.domain, ...d }))]) {
+    if (r.status !== "unknown") continue;
+    bump("caution");
+    reasons.push(`not checked: ${r.what}, ${r.detail}`);
+  }
+  if (verdict === "clear" && !reasons.length) {
+    const stores = sources.some((s) => s.source === "appstore" || s.source === "play");
+    reasons.push(`no identical or similar live US marks in the chosen classes${stores ? ", and no store app with this name" : ""}`);
+  }
+  if (verdict === "clear") reasons.push(...sources.filter((s) => s.source === "sites" || s.source === "projects").map((s) => s.summary));
   return { verdict, reasons };
 }

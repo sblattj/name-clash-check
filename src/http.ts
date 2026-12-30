@@ -12,18 +12,26 @@ export type CacheMode =
   /** Always hit the network, then store the answer. */
   | "refresh";
 
+/** The header for api.github.com. A token with a line break is left out: the error would print it. */
+export function githubAuth(token = process.env.GITHUB_TOKEN): Record<string, string> {
+  token = token?.trim();
+  return token && /^[\x21-\x7e]+$/.test(token) ? { Authorization: `Bearer ${token}` } : {};
+}
+
 /** Thrown in offline mode for an unrecorded request. Sources rethrow it so a test fails loudly. */
 export class OfflineCacheMiss extends Error {}
 
 export const VERSION: string = pkg.version;
 export const USER_AGENT = `name-clash-check/${VERSION} (local name screening CLI)`;
 
-/** Default spacing between two requests to the same host, in ms. */
+/** Default spacing between two requests to the same host, or to one path of a host, in ms. */
 export const DEFAULT_MIN_INTERVAL_MS: Record<string, number> = {
   "tmsearch.uspto.gov": 2000,
   "itunes.apple.com": 3000, // Apple documents roughly 20 calls a minute
   "play.google.com": 2500,
   "api.github.com": 1000,
+  "api.github.com/search/repositories": githubAuth().Authorization ? 2200 : 6500, // 30 searches a minute with a token, 10 without
+  "github.com": 1000,
   "registry.npmjs.org": 250,
   "pypi.org": 250,
   "public.api.bsky.app": 500,
@@ -67,7 +75,7 @@ const cacheable = (status: number) => (status >= 200 && status < 300) || status 
 
 export class CachedFetcher implements Fetcher {
   private readonly o: Required<Omit<CachedFetcherOptions, "rawFetch">> & { rawFetch: NonNullable<CachedFetcherOptions["rawFetch"]> };
-  /** Per host: the earliest time the next request may start. */
+  /** Per host or paced path: the earliest time the next request may start. */
   private readonly nextSlot = new Map<string, number>();
 
   constructor(opts: CachedFetcherOptions) {
@@ -88,11 +96,13 @@ export class CachedFetcher implements Fetcher {
     return { dir, file: join(dir, `${h}.json`) };
   }
 
-  private async waitTurn(host: string): Promise<void> {
-    const gap = this.o.minIntervalMs[host] ?? 0;
+  private async waitTurn({ host, pathname }: URL): Promise<void> {
+    const path = host + pathname;
+    const key = path in this.o.minIntervalMs ? path : host;
+    const gap = this.o.minIntervalMs[key] ?? 0;
     const now = Date.now();
-    const slot = Math.max(now, this.nextSlot.get(host) ?? 0);
-    this.nextSlot.set(host, slot + gap);
+    const slot = Math.max(now, this.nextSlot.get(key) ?? 0);
+    this.nextSlot.set(key, slot + gap);
     if (slot > now) await sleep(slot - now);
   }
 
@@ -107,12 +117,12 @@ export class CachedFetcher implements Fetcher {
       throw new OfflineCacheMiss(`offline cache miss: ${req.method} ${req.url}${req.body ? ` body=${req.body.slice(0, 120)}` : ""}`);
     }
 
-    const host = new URL(req.url).host;
+    const url = new URL(req.url);
     let last: HttpResponse | undefined;
     let lastErr: unknown;
     for (let attempt = 0; attempt <= this.o.retries; attempt++) {
       if (attempt > 0) await sleep(1500 * 2 ** (attempt - 1));
-      await this.waitTurn(host);
+      await this.waitTurn(url);
       try {
         last = await this.o.rawFetch(req, this.o.timeoutMs);
         lastErr = undefined;

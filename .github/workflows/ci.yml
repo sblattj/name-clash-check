@@ -45,4 +45,5 @@ jobs:
       - run: npm install --omit=dev --ignore-scripts
       - run: chmod +x dist/cli.js
       - run: node dist/cli.js --version
-      - run: node dist/cli.js --offline --cache test/fixtures/http Nike
+      - run: node dist/cli.js --offline --cache test/fixtures/http --skip sites,projects Nike
+      - run: node dist/cli.js --offline --cache test/fixtures/http Zqxvbloomtrak

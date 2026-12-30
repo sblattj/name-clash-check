@@ -5,7 +5,7 @@
     "": {
       "name": "name-clash-check",
       "dependencies": {
-        "domainsweep": "^0.2.0",
+        "domainsweep": "^0.3.0",
         "double-metaphone": "^2.0.1",
       },
       "devDependencies": {
@@ -61,7 +61,7 @@
 
     "bun-types": ["bun-types@1.4.4", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-yjrJh5oGX7mMPKGd19YXyIjmEuj4G4zNC30bs7PM9Az7NQ3ndF3j6hbeRdvJTRQEhJ/FYQwW0a2moweEi2hMxQ=="],
 
-    "domainsweep": ["domainsweep@0.2.0", "", { "bin": { "domainsweep": "dist/cli.js" } }, "sha512-+A5geU51guFrb9MvX6vcd34VsuyjUWrIlTniePkfTkrrMJ8D2G1F13SZfH6zb+cei15VHZR7TFPRIf26P7o6OA=="],
+    "domainsweep": ["domainsweep@0.3.0", "", { "bin": { "domainsweep": "dist/cli.js" } }, "sha512-/lZ1fQAXnLJWAC+3GhIX5cE4ucQ4Izyp7aDGrrXMbl+/jpklo0sdXmUWtmcsXSjQomUIXaS1hJTE74IExg4r3w=="],
 
     "double-metaphone": ["double-metaphone@2.0.1", "", { "bin": { "double-metaphone": "cli.js" } }, "sha512-oHqGfNo2bG/VTZSGFz98TWpyv3WD+d9TDOxwAY8L+zqwm4sGawNvEynegjPU+4HowE4HnIXSYAq0lst2YJgfzA=="],
 

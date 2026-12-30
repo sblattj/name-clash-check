@@ -1,7 +1,7 @@
 import type { Fetcher, HandleRow } from "../types.ts";
-import { OfflineCacheMiss } from "../http.ts";
+import { githubAuth, OfflineCacheMiss } from "../http.ts";
 
-type Probe = { platform: string; url: (h: string) => string; page: (h: string) => string; headers?: Record<string, string>; read: (status: number, text: string) => HandleRow["status"] | null };
+type Probe = { platform: string; url: (h: string) => string; page: (h: string) => string; headers?: () => Record<string, string>; read: (status: number, text: string) => HandleRow["status"] | null };
 
 /**
  * Keyless, logged-out lookups only. Each returns taken/available from a documented public API;
@@ -12,7 +12,7 @@ const PROBES: Probe[] = [
     platform: "github",
     url: (h) => `https://api.github.com/users/${h}`, // covers user and org logins
     page: (h) => `https://github.com/${h}`,
-    headers: { Accept: "application/vnd.github+json", ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) },
+    headers: () => ({ Accept: "application/vnd.github+json", ...githubAuth() }),
     read: (s) => (s === 200 ? "taken" : s === 404 ? "available" : null),
   },
   {
@@ -46,8 +46,14 @@ export async function checkHandles(handle: string, fetcher: Fetcher, skip: strin
   const rows = await Promise.all(
     PROBES.filter((p) => !skip.includes(p.platform)).map(async (p): Promise<HandleRow> => {
       try {
-        const res = await fetcher.request({ method: "GET", url: p.url(handle), headers: p.headers });
-        const status = p.read(res.status, res.text);
+        const res = await fetcher.request({ method: "GET", url: p.url(handle), headers: p.headers?.() });
+        let status = p.read(res.status, res.text);
+        // GitHub's API answers 60 calls an hour without a token; its public profile page still says yes or no.
+        if (p.platform === "github" && (res.status === 403 || res.status === 429)) {
+          const profile = await fetcher.request({ method: "GET", url: p.page(handle) }, { transform: () => "", transformId: "status-only" });
+          status = p.read(profile.status, "");
+          if (status) return { platform: p.platform, handle, status, detail: `profile page HTTP ${profile.status}`, url: p.page(handle) };
+        }
         return { platform: p.platform, handle, status: status ?? "unknown", detail: status ? `HTTP ${res.status}` : `unexpected HTTP ${res.status}`, url: p.page(handle) };
       } catch (err) {
     if (err instanceof OfflineCacheMiss) throw err;

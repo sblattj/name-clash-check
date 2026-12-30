@@ -1,7 +1,7 @@
 {
   "name": "name-clash-check",
-  "version": "0.1.0",
-  "description": "Screen candidate names for clashes: live USPTO marks by Nice class, App Store and Google Play titles, domains, package names and handles. Keyless.",
+  "version": "0.2.0",
+  "description": "Screen candidate names for clashes: live USPTO marks by Nice class, App Store and Google Play titles, live sites on get- and -app addresses, GitHub projects, domains, package names and handles. Keyless.",
   "keywords": [
     "trademark",
     "uspto",
@@ -39,13 +39,13 @@
     "test": "bun test",
     "typecheck": "bunx tsc --noEmit",
     "check": "bun src/cli.ts",
-    "record": "bun src/cli.ts --refresh --cache test/fixtures/http Nike Zqxvbloomtrak Mindbodi BodyMindHub",
+    "record": "bun src/cli.ts --refresh --cache test/fixtures/http Zqxvbloomtrak && bun src/cli.ts --refresh --skip sites,projects --cache test/fixtures/http Nike Mindbodi BodyMindHub",
     "build": "bun run scripts/build.ts",
     "test:node": "bun run build && node dist/cli.js --version && node dist/cli.js --help >/dev/null",
     "prepublishOnly": "bun run build && bun test"
   },
   "dependencies": {
-    "domainsweep": "^0.2.0",
+    "domainsweep": "^0.3.0",
     "double-metaphone": "^2.0.1"
   },
   "devDependencies": {

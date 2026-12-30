@@ -1,0 +1,8 @@
+{
+ "method": "GET",
+ "url": "https://api.github.com/search/repositories?per_page=100&q=%22zqxvbloom%20tra%22%20OR%20%22zqxvbloomt%20rak%22%20OR%20%22zqxvbloomtr%20ak%22%20OR%20%22zqxvbloomtra%20k%22%20in%3Aname%20is%3Apublic",
+ "transformId": "github-repos-v2",
+ "status": 200,
+ "text": "{\"total\":0,\"incomplete\":false,\"items\":[]}",
+ "savedAt": "2026-12-30T20:05:29.318Z"
+}

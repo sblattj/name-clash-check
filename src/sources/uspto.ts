@@ -93,9 +93,9 @@ export function classifyMarks(name: string, inClass: Mark[], anyClass: Mark[], c
     seen.add(key);
     hits.push({ kind: "other-class", label: m.wordmark, detail: describe(m), url: markUrl(m) });
   }
-  const order = { exact: 0, near: 1, "other-class": 2 } as const;
+  const order = { exact: 0, near: 1, "other-class": 2 } as Record<string, number>;
   const dist = (h: Hit) => levenshtein(compact(name), compact(h.label));
-  hits.sort((a, b) => order[a.kind] - order[b.kind] || dist(a) - dist(b));
+  hits.sort((a, b) => order[a.kind]! - order[b.kind]! || dist(a) - dist(b));
   const exact = hits.filter((h) => h.kind === "exact");
   const near = hits.filter((h) => h.kind === "near");
   const other = hits.filter((h) => h.kind === "other-class");

@@ -99,7 +99,7 @@ describe("decide", () => {
   test("a failed trademark check is never clear", () => {
     const d = decide([src("uspto", "unknown"), src("appstore", "clear")]);
     expect(d.verdict).toBe("caution");
-    expect(d.reasons.join(" ")).toMatch(/trademark check did not answer/);
+    expect(d.reasons.join(" ")).toMatch(/not checked: USPTO trademarks, uspto unknown/);
   });
   test("uspto blocked makes the name blocked", () => {
     expect(decide([src("uspto", "blocked"), src("appstore", "clear")]).verdict).toBe("blocked");
@@ -108,6 +108,9 @@ describe("decide", () => {
     expect(decide([src("uspto", "clear"), src("appstore", "blocked")]).verdict).toBe("caution");
   });
   test("all clear is clear", () => {
-    expect(decide([src("uspto", "clear"), src("appstore", "clear"), src("play", "unknown")]).verdict).toBe("clear");
+    expect(decide([src("uspto", "clear"), src("appstore", "clear"), src("play", "clear")]).verdict).toBe("clear");
+  });
+  test("a store that did not answer is not clear", () => {
+    expect(decide([src("uspto", "clear"), src("appstore", "clear"), src("play", "unknown")]).verdict).toBe("caution");
   });
 });

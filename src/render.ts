@@ -26,7 +26,9 @@ export function renderHtml(reports: NameReport[], title = "Name clash report"): 
     .map((r) => {
       const srcRows = r.sources
         .map((s) => {
-          const hits = s.hits.slice(0, 6).map((h) => `<li><span class="k">${esc(h.kind)}</span> ${link(h.label, h.url)}${h.detail ? ` <span class="d">${esc(h.detail)}</span>` : ""}</li>`).join("");
+          const rows = s.hits.map((h) => `<li><span class="k">${esc(h.kind)}</span> ${link(h.label, h.url)}${h.detail ? ` <span class="d">${esc(h.detail)}</span>` : ""}</li>`);
+          const rest = rows.slice(6).join("");
+          const hits = rows.slice(0, 6).join("") + (rest ? `<li><details><summary>${rows.length - 6} more</summary><ul>${rest}</ul></details></li>` : "");
           return `<tr><th>${link(s.source, s.url)}</th><td><span class="pill ${s.status}">${esc(s.status)}</span></td><td>${esc(s.summary)}${hits ? `<ul>${hits}</ul>` : ""}</td></tr>`;
         })
         .join("");
